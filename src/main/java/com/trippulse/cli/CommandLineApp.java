@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.trippulse.source.DataSource;
 
 public class CommandLineApp {
     private final DataAggregator aggregator;
@@ -74,15 +75,14 @@ public class CommandLineApp {
                 continue;
             }
 
-            if (registry.find(sourceName).isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Unknown data source: " + sourceName
-                );
-            }
+            DataSource source = registry.find(sourceName)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Unknown data source: " + sourceName
+                    ));
 
             parametersBySource.put(
                     sourceName,
-                    getDefaultParameters(sourceName)
+                    source.defaultParameters()
             );
         }
 
@@ -132,27 +132,6 @@ public class CommandLineApp {
         System.out.println("\nTotal results: " + results.size());
     }
 
-    private Map<String, String> getDefaultParameters(String sourceName) {
-        return switch (sourceName) {
-            case "Open-Meteo" -> Map.of(
-                    "latitude", "59.9343",
-                    "longitude", "30.3351"
-            );
-            case "Frankfurter" -> Map.of(
-                    "base", "EUR",
-                    "quotes", "USD,GBP"
-            );
-            case "NASA EONET" -> Map.of(
-                    "status", "open",
-                    "limit", "5",
-                    "days", "30",
-                    "category", "wildfires"
-            );
-            default -> throw new IllegalArgumentException(
-                    "No default parameters for: " + sourceName
-            );
-        };
-    }
 
     private DataStorage getStorage(String format) {
         return switch (format.toLowerCase()) {

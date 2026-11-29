@@ -27,6 +27,14 @@ public class FrankfurterSource implements DataSource {
     }
 
     @Override
+    public Map<String, String> defaultParameters() {
+        return Map.of(
+                "base", "EUR",
+                "quotes", "USD,GBP"
+        );
+    }
+
+    @Override
     public ApiResult fetch(Map<String, String> parameters)
             throws IOException, InterruptedException {
 

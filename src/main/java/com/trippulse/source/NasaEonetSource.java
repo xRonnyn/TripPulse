@@ -25,6 +25,16 @@ public class NasaEonetSource implements DataSource {
     }
 
     @Override
+    public Map<String, String> defaultParameters() {
+        return Map.of(
+                "status", "open",
+                "limit", "5",
+                "days", "30",
+                "category", "wildfires"
+        );
+    }
+
+    @Override
     public ApiResult fetch(Map<String, String> parameters)
             throws IOException, InterruptedException {
 

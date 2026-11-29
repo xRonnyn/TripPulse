@@ -30,6 +30,14 @@ public class OpenMeteoSource implements DataSource {
     }
 
     @Override
+    public Map<String, String> defaultParameters() {
+        return Map.of(
+                "latitude", "59.9343",
+                "longitude", "30.3351"
+        );
+    }
+
+    @Override
     public ApiResult fetch(Map<String, String> parameters)
             throws IOException, InterruptedException {
 
