@@ -1,4 +1,3 @@
-
 package com.trippulse;
 
 import com.trippulse.aggregator.DataAggregator;
@@ -11,10 +10,12 @@ import com.trippulse.source.OpenMeteoSource;
 import com.trippulse.storage.CsvDataStorage;
 import com.trippulse.storage.JsonDataStorage;
 
+import java.io.IOException;
 import java.util.List;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args)
+            throws IOException, InterruptedException {
         HttpJsonClient httpJsonClient = new HttpJsonClient();
 
         DataSourceRegistry registry = new DataSourceRegistry(

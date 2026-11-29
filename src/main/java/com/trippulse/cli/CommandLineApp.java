@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import com.trippulse.source.DataSource;
+import java.io.IOException;
 
 public class CommandLineApp {
     private final DataAggregator aggregator;
@@ -33,7 +34,8 @@ public class CommandLineApp {
         this.csvStorage = csvStorage;
     }
 
-    public void run(String[] args) throws Exception {
+    public void run(String[] args)
+            throws IOException, InterruptedException {
         if (args.length == 0) {
             printHelp();
             return;
@@ -51,7 +53,8 @@ public class CommandLineApp {
         }
     }
 
-    private void poll(Map<String, String> options) throws Exception {
+    private void poll(Map<String, String> options)
+            throws IOException, InterruptedException {
         String apiList = requireOption(options, "apis");
         String format = requireOption(options, "format");
         String mode = requireOption(options, "mode");
@@ -101,7 +104,8 @@ public class CommandLineApp {
         System.out.println("Saved to: " + file);
     }
 
-    private void read(Map<String, String> options) throws Exception {
+    private void read(Map<String, String> options)
+            throws IOException {
         String format = requireOption(options, "format");
         String sourceFilter = options.get("source");
 
@@ -168,6 +172,7 @@ public class CommandLineApp {
         return value;
     }
 
+
     private Map<String, String> parseOptions(String[] args) {
         Map<String, String> options = new LinkedHashMap<>();
 
@@ -180,13 +185,20 @@ public class CommandLineApp {
                 );
             }
 
+            String name = argument.substring(2);
+
+            if (!List.of("apis", "format", "mode", "source").contains(name)) {
+                throw new IllegalArgumentException(
+                        "Unknown option: " + argument
+                );
+            }
+
             if (i + 1 >= args.length) {
                 throw new IllegalArgumentException(
                         "Missing value for " + argument
                 );
             }
 
-            String name = argument.substring(2);
             String value = args[i + 1];
 
             if (options.putIfAbsent(name, value) != null) {
@@ -198,6 +210,7 @@ public class CommandLineApp {
 
         return options;
     }
+
 
     private void printHelp() {
         System.out.println("""
