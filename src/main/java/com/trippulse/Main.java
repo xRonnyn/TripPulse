@@ -1,17 +1,21 @@
 
 package com.trippulse;
 
+import com.trippulse.aggregator.DataAggregator;
 import com.trippulse.client.HttpJsonClient;
+import com.trippulse.model.ApiResult;
 import com.trippulse.registry.DataSourceRegistry;
-import com.trippulse.source.DataSource;
 import com.trippulse.source.FrankfurterSource;
 import com.trippulse.source.NasaEonetSource;
 import com.trippulse.source.OpenMeteoSource;
 
 import java.util.List;
+import java.util.Map;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args)
+            throws Exception {
+
         HttpJsonClient httpJsonClient = new HttpJsonClient();
 
         DataSourceRegistry registry = new DataSourceRegistry(
@@ -22,19 +26,35 @@ public class Main {
                 )
         );
 
-        System.out.println("Registered sources:");
+        DataAggregator aggregator = new DataAggregator(registry);
 
-        for (DataSource source : registry.getAll()) {
-            System.out.println("- " + source.name());
-        }
-
-        System.out.println();
-
-        registry.find("NASA EONET").ifPresentOrElse(
-                source -> System.out.println(
-                        "Found source: " + source.name()
+        Map<String, Map<String, String>> parametersBySource = Map.of(
+                "Open-Meteo", Map.of(
+                        "latitude", "59.9343",
+                        "longitude", "30.3351"
                 ),
-                () -> System.out.println("Source not found")
+                "Frankfurter", Map.of(
+                        "base", "EUR",
+                        "quotes", "USD,GBP"
+                ),
+                "NASA EONET", Map.of(
+                        "status", "open",
+                        "limit", "5",
+                        "days", "30",
+                        "category", "wildfires"
+                )
         );
+
+        List<ApiResult> results =
+                aggregator.collect(parametersBySource);
+
+        System.out.println("Collected results: " + results.size());
+
+        for (ApiResult result : results) {
+            System.out.println("\nSource: " + result.getSource());
+            System.out.println("Fetched at: " + result.getFetchedAt());
+            System.out.println("Parameters: " + result.getParameters());
+            System.out.println("Data: " + result.getData());
+        }
     }
 }
