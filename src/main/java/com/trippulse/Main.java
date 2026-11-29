@@ -1,17 +1,25 @@
 package com.trippulse;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    static void main() {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        IO.println(String.format("Hello and welcome!"));
+import com.trippulse.model.ApiResult;
+import com.trippulse.source.OpenMeteoSource;
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            IO.println("i = " + i);
-        }
+import java.util.Map;
+
+public class Main {
+
+    public static void main(String[] args) throws Exception {
+        OpenMeteoSource source = new OpenMeteoSource();
+
+        Map<String, String> parameters = Map.of(
+                "latitude", "59.94",
+                "longitude", "30.31"
+        );
+
+        ApiResult result = source.fetch(parameters);
+
+        System.out.println("Источник: " + result.getSource());
+        System.out.println("Время получения: " + result.getFetchedAt());
+        System.out.println("Полученные данные:");
+        System.out.println(result.getData());
     }
 }
