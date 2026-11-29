@@ -8,7 +8,11 @@ import com.trippulse.registry.DataSourceRegistry;
 import com.trippulse.source.FrankfurterSource;
 import com.trippulse.source.NasaEonetSource;
 import com.trippulse.source.OpenMeteoSource;
+import com.trippulse.storage.CsvDataStorage;
+import com.trippulse.storage.DataStorage;
+import com.trippulse.storage.JsonDataStorage;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -48,13 +52,20 @@ public class Main {
         List<ApiResult> results =
                 aggregator.collect(parametersBySource);
 
-        System.out.println("Collected results: " + results.size());
+        DataStorage jsonStorage = new JsonDataStorage();
+        DataStorage csvStorage = new CsvDataStorage();
 
-        for (ApiResult result : results) {
-            System.out.println("\nSource: " + result.getSource());
-            System.out.println("Fetched at: " + result.getFetchedAt());
-            System.out.println("Parameters: " + result.getParameters());
-            System.out.println("Data: " + result.getData());
-        }
+        Path jsonFile = Path.of("data/results.json");
+        Path csvFile = Path.of("data/results.csv");
+
+        jsonStorage.save(results, jsonFile, false);
+        csvStorage.save(results, csvFile, false);
+
+        List<ApiResult> jsonResults = jsonStorage.read(jsonFile);
+        List<ApiResult> csvResults = csvStorage.read(csvFile);
+
+        System.out.println("Collected: " + results.size());
+        System.out.println("Read from JSON: " + jsonResults.size());
+        System.out.println("Read from CSV: " + csvResults.size());
     }
 }
