@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
 
 public class HttpJsonClient {
 
@@ -25,6 +26,32 @@ public class HttpJsonClient {
     }
 
     public Map<String, Object> get(String url)
+            throws IOException, InterruptedException {
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(20))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() != 200) {
+            throw new IOException(
+                    "HTTP request failed with status: "
+                            + response.statusCode()
+            );
+        }
+
+        return objectMapper.readValue(
+                response.body(),
+                new TypeReference<>() {}
+        );
+    }
+    public List<Map<String, Object>> getList(String url)
             throws IOException, InterruptedException {
 
         HttpRequest request = HttpRequest.newBuilder()

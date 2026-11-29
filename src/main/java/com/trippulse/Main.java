@@ -2,7 +2,7 @@ package com.trippulse;
 
 import com.trippulse.client.HttpJsonClient;
 import com.trippulse.model.ApiResult;
-import com.trippulse.source.OpenMeteoSource;
+import com.trippulse.source.FrankfurterSource;
 
 import java.util.Map;
 
@@ -11,12 +11,12 @@ public class Main {
     public static void main(String[] args) throws Exception {
         HttpJsonClient httpJsonClient = new HttpJsonClient();
 
-        OpenMeteoSource source =
-                new OpenMeteoSource(httpJsonClient);
+        FrankfurterSource source =
+                new FrankfurterSource(httpJsonClient);
 
         Map<String, String> parameters = Map.of(
-                "latitude", "59.94",
-                "longitude", "30.31"
+                "base", "EUR",
+                "quotes", "USD,GBP"
         );
 
         ApiResult result = source.fetch(parameters);
