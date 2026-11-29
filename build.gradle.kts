@@ -1,5 +1,10 @@
 plugins {
     id("java")
+    application
+}
+
+application {
+    mainClass = "com.trippulse.Main"
 }
 
 group = "com.trippulse"
