@@ -2,32 +2,39 @@
 package com.trippulse;
 
 import com.trippulse.client.HttpJsonClient;
-import com.trippulse.model.ApiResult;
+import com.trippulse.registry.DataSourceRegistry;
+import com.trippulse.source.DataSource;
+import com.trippulse.source.FrankfurterSource;
 import com.trippulse.source.NasaEonetSource;
+import com.trippulse.source.OpenMeteoSource;
 
-import java.util.Map;
+import java.util.List;
 
 public class Main {
-    public static void main(String[] args)
-            throws Exception {
-
+    public static void main(String[] args) {
         HttpJsonClient httpJsonClient = new HttpJsonClient();
 
-        NasaEonetSource source =
-                new NasaEonetSource(httpJsonClient);
-
-        Map<String, String> parameters = Map.of(
-                "status", "open",
-                "limit", "5",
-                "days", "30",
-                "category", "wildfires"
+        DataSourceRegistry registry = new DataSourceRegistry(
+                List.of(
+                        new OpenMeteoSource(httpJsonClient),
+                        new FrankfurterSource(httpJsonClient),
+                        new NasaEonetSource(httpJsonClient)
+                )
         );
 
-        ApiResult result = source.fetch(parameters);
+        System.out.println("Registered sources:");
 
-        System.out.println("Source: " + result.getSource());
-        System.out.println("Parameters: " + result.getParameters());
-        System.out.println("Fetched at: " + result.getFetchedAt());
-        System.out.println("Data: " + result.getData());
+        for (DataSource source : registry.getAll()) {
+            System.out.println("- " + source.name());
+        }
+
+        System.out.println();
+
+        registry.find("NASA EONET").ifPresentOrElse(
+                source -> System.out.println(
+                        "Found source: " + source.name()
+                ),
+                () -> System.out.println("Source not found")
+        );
     }
 }
