@@ -3,11 +3,13 @@ package com.trippulse.source;
 import com.trippulse.client.HttpJsonClient;
 import com.trippulse.model.ApiResult;
 
-import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+
+import com.trippulse.exception.DataSourceException;
+import com.trippulse.exception.InvalidSourceParametersException;
 
 public class OpenMeteoSource implements DataSource {
 
@@ -39,13 +41,13 @@ public class OpenMeteoSource implements DataSource {
 
     @Override
     public ApiResult fetch(Map<String, String> parameters)
-            throws IOException, InterruptedException {
+            throws DataSourceException {
 
         String latitude = parameters.get("latitude");
         String longitude = parameters.get("longitude");
 
         if (latitude == null || longitude == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidSourceParametersException(
                     "Latitude and longitude are required"
             );
         }

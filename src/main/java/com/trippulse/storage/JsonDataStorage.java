@@ -4,6 +4,7 @@ package com.trippulse.storage;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.trippulse.exception.StorageException;
 import com.trippulse.model.ApiResult;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 public class JsonDataStorage implements DataStorage {
+
     private final ObjectMapper objectMapper;
 
     public JsonDataStorage() {
@@ -25,36 +27,54 @@ public class JsonDataStorage implements DataStorage {
 
     @Override
     public void save(List<ApiResult> results, Path file, boolean append)
-            throws IOException {
+            throws StorageException {
 
-        List<Map<String, Object>> records = new ArrayList<>();
+        try {
+            List<Map<String, Object>> records = new ArrayList<>();
 
-        if (append && Files.exists(file) && Files.size(file) > 0) {
-            records.addAll(readRecords(file));
+            if (append && Files.exists(file) && Files.size(file) > 0) {
+                records.addAll(readRecords(file));
+            }
+
+            for (ApiResult result : results) {
+                records.add(toMap(result));
+            }
+
+            Path parent = file.toAbsolutePath().getParent();
+
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
+            objectMapper.writeValue(file.toFile(), records);
+
+        } catch (IOException e) {
+            throw new StorageException(
+                    "Failed to save JSON data to file: " + file,
+                    e
+            );
         }
-
-        for (ApiResult result : results) {
-            records.add(toMap(result));
-        }
-
-        Path parent = file.toAbsolutePath().getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-
-        objectMapper.writeValue(file.toFile(), records);
     }
 
     @Override
-    public List<ApiResult> read(Path file) throws IOException {
-        List<Map<String, Object>> records = readRecords(file);
-        List<ApiResult> results = new ArrayList<>();
+    public List<ApiResult> read(Path file) throws StorageException {
 
-        for (Map<String, Object> record : records) {
-            results.add(fromMap(record));
+        try {
+            List<Map<String, Object>> records = readRecords(file);
+            List<ApiResult> results = new ArrayList<>();
+
+            for (Map<String, Object> record : records) {
+                results.add(fromMap(record));
+            }
+
+            return results;
+
+        } catch (IOException e) {
+            throw new StorageException(
+                    "Failed to read JSON data from file: " + file,
+                    e
+            );
         }
-
-        return results;
     }
 
     private List<Map<String, Object>> readRecords(Path file)

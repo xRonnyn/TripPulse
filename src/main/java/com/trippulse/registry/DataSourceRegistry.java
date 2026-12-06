@@ -9,17 +9,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.trippulse.exception.DuplicateDataSourceException;
+
 public class DataSourceRegistry {
     private final Map<String, DataSource> sources;
 
-    public DataSourceRegistry(List<DataSource> dataSources) {
+    public DataSourceRegistry(List<DataSource> dataSources) throws DuplicateDataSourceException{
         Map<String, DataSource> registeredSources = new LinkedHashMap<>();
 
         for (DataSource source : dataSources) {
             String name = source.name();
 
             if (registeredSources.containsKey(name)) {
-                throw new IllegalArgumentException(
+                throw new DuplicateDataSourceException(
                         "Duplicate data source: " + name
                 );
             }

@@ -9,32 +9,36 @@ import com.trippulse.source.NasaEonetSource;
 import com.trippulse.source.OpenMeteoSource;
 import com.trippulse.storage.CsvDataStorage;
 import com.trippulse.storage.JsonDataStorage;
+import com.trippulse.exception.TripPulseException;
 
-import java.io.IOException;
 import java.util.List;
 
 public class Main {
-    public static void main(String[] args)
-            throws IOException, InterruptedException {
-        HttpJsonClient httpJsonClient = new HttpJsonClient();
+    public static void main(String[] args) {
+        try {
+            HttpJsonClient httpJsonClient = new HttpJsonClient();
 
-        DataSourceRegistry registry = new DataSourceRegistry(
-                List.of(
-                        new OpenMeteoSource(httpJsonClient),
-                        new FrankfurterSource(httpJsonClient),
-                        new NasaEonetSource(httpJsonClient)
-                )
-        );
+            DataSourceRegistry registry = new DataSourceRegistry(
+                    List.of(
+                            new OpenMeteoSource(httpJsonClient),
+                            new FrankfurterSource(httpJsonClient),
+                            new NasaEonetSource(httpJsonClient)
+                    )
+            );
 
-        DataAggregator aggregator = new DataAggregator(registry);
+            DataAggregator aggregator = new DataAggregator();
 
-        CommandLineApp commandLineApp = new CommandLineApp(
-                aggregator,
-                registry,
-                new JsonDataStorage(),
-                new CsvDataStorage()
-        );
+            CommandLineApp commandLineApp = new CommandLineApp(
+                    aggregator,
+                    registry,
+                    new JsonDataStorage(),
+                    new CsvDataStorage()
+            );
 
-        commandLineApp.run(args);
+            commandLineApp.run(args);
+
+        } catch (TripPulseException e) {
+            System.err.println("TripPulse error: " + e.getMessage());
+        }
     }
 }

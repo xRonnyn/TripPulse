@@ -3,11 +3,12 @@ package com.trippulse.source;
 import com.trippulse.client.HttpJsonClient;
 import com.trippulse.model.ApiResult;
 
-import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+
+import com.trippulse.exception.DataSourceException;
 
 public class NasaEonetSource implements DataSource {
     private static final String API_URL =
@@ -36,23 +37,23 @@ public class NasaEonetSource implements DataSource {
 
     @Override
     public ApiResult fetch(Map<String, String> parameters)
-            throws IOException, InterruptedException {
+            throws DataSourceException {
 
         String status = parameters.getOrDefault("status", "open");
         String limit = parameters.getOrDefault("limit", "20");
         String days = parameters.getOrDefault("days", "30");
         String category = parameters.get("category");
 
-        StringBuilder url = new StringBuilder(API_URL)
-                .append("?status=").append(encode(status))
-                .append("&limit=").append(encode(limit))
-                .append("&days=").append(encode(days));
+        String url = API_URL
+                + "?status=" + encode(status)
+                + "&limit=" + encode(limit)
+                + "&days=" + encode(days);
 
         if (category != null && !category.isBlank()) {
-            url.append("&category=").append(encode(category));
+            url += "&category=" + encode(category);
         }
 
-        Map<String, Object> data = httpJsonClient.get(url.toString());
+        Map<String, Object> data = httpJsonClient.get(url);
 
         return new ApiResult(
                 name(),

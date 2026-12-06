@@ -3,12 +3,14 @@ package com.trippulse.source;
 import com.trippulse.client.HttpJsonClient;
 import com.trippulse.model.ApiResult;
 
-import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+
+import com.trippulse.exception.DataSourceException;
+import com.trippulse.exception.InvalidSourceParametersException;
 
 public class FrankfurterSource implements DataSource {
 
@@ -36,13 +38,13 @@ public class FrankfurterSource implements DataSource {
 
     @Override
     public ApiResult fetch(Map<String, String> parameters)
-            throws IOException, InterruptedException {
+            throws DataSourceException {
 
         String base = parameters.get("base");
         String quotes = parameters.get("quotes");
 
         if (base == null || quotes == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidSourceParametersException(
                     "Base currency and quotes are required"
             );
         }

@@ -12,6 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.List;
 
+import com.trippulse.exception.DataSourceException;
+
 public class HttpJsonClient {
 
     private final HttpClient httpClient;
@@ -25,56 +27,92 @@ public class HttpJsonClient {
         this.objectMapper = new ObjectMapper();
     }
 
+
     public Map<String, Object> get(String url)
-            throws IOException, InterruptedException {
+            throws DataSourceException {
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(20))
-                .GET()
-                .build();
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(20))
+                    .GET()
+                    .build();
 
-        HttpResponse<String> response = httpClient.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+            HttpResponse<String> response = httpClient.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
 
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                    "HTTP request failed with status: "
-                            + response.statusCode()
+            if (response.statusCode() != 200) {
+                throw new DataSourceException(
+                        "HTTP request failed with status: "
+                                + response.statusCode()
+                );
+            }
+
+            return objectMapper.readValue(
+                    response.body(),
+                    new TypeReference<>() {}
+            );
+
+        } catch (IOException e) {
+            throw new DataSourceException(
+                    "Failed to execute HTTP request or parse JSON",
+                    e
+            );
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new DataSourceException(
+                    "HTTP request was interrupted",
+                    e
             );
         }
-
-        return objectMapper.readValue(
-                response.body(),
-                new TypeReference<>() {}
-        );
     }
+
+
     public List<Map<String, Object>> getList(String url)
-            throws IOException, InterruptedException {
+            throws DataSourceException {
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(20))
-                .GET()
-                .build();
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(20))
+                    .GET()
+                    .build();
 
-        HttpResponse<String> response = httpClient.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+            HttpResponse<String> response = httpClient.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
 
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                    "HTTP request failed with status: "
-                            + response.statusCode()
+            if (response.statusCode() != 200) {
+                throw new DataSourceException(
+                        "HTTP request failed with status: "
+                                + response.statusCode()
+                );
+            }
+
+            return objectMapper.readValue(
+                    response.body(),
+                    new TypeReference<>() {}
+            );
+
+        } catch (IOException e) {
+            throw new DataSourceException(
+                    "Failed to execute HTTP request or parse JSON",
+                    e
+            );
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new DataSourceException(
+                    "HTTP request was interrupted",
+                    e
             );
         }
-
-        return objectMapper.readValue(
-                response.body(),
-                new TypeReference<>() {}
-        );
     }
+
 }

@@ -4,17 +4,20 @@ package com.trippulse.cli;
 import com.trippulse.aggregator.DataAggregator;
 import com.trippulse.model.ApiResult;
 import com.trippulse.registry.DataSourceRegistry;
-import com.trippulse.storage.CsvDataStorage;
 import com.trippulse.storage.DataStorage;
-import com.trippulse.storage.JsonDataStorage;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import com.trippulse.source.DataSource;
-import java.io.IOException;
+
+import com.trippulse.exception.TripPulseException;
+import com.trippulse.exception.DataSourceException;
+import com.trippulse.exception.StorageException;
+import com.trippulse.exception.UnknownDataSourceException;
+import com.trippulse.exception.CommandLineException;
 
 public class CommandLineApp {
     private final DataAggregator aggregator;
@@ -35,7 +38,7 @@ public class CommandLineApp {
     }
 
     public void run(String[] args)
-            throws IOException, InterruptedException {
+            throws TripPulseException {
         if (args.length == 0) {
             printHelp();
             return;
@@ -47,20 +50,20 @@ public class CommandLineApp {
             case "poll" -> poll(options);
             case "read" -> read(options);
             case "help" -> printHelp();
-            default -> throw new IllegalArgumentException(
+            default -> throw new CommandLineException(
                     "Unknown command: " + args[0]
             );
         }
     }
 
     private void poll(Map<String, String> options)
-            throws IOException, InterruptedException {
+            throws DataSourceException, StorageException, UnknownDataSourceException, CommandLineException {
         String apiList = requireOption(options, "apis");
         String format = requireOption(options, "format");
         String mode = requireOption(options, "mode");
 
         if (!mode.equals("create") && !mode.equals("append")) {
-            throw new IllegalArgumentException(
+            throw new CommandLineException(
                     "Mode must be 'create' or 'append'"
             );
         }
@@ -68,8 +71,8 @@ public class CommandLineApp {
         DataStorage storage = getStorage(format);
         Path file = getFilePath(format);
 
-        Map<String, Map<String, String>> parametersBySource =
-                new LinkedHashMap<>();
+
+        List<DataSource> sources = new ArrayList<>();
 
         for (String name : apiList.split(",")) {
             String sourceName = name.trim();
@@ -79,24 +82,21 @@ public class CommandLineApp {
             }
 
             DataSource source = registry.find(sourceName)
-                    .orElseThrow(() -> new IllegalArgumentException(
+                    .orElseThrow(() -> new UnknownDataSourceException(
                             "Unknown data source: " + sourceName
                     ));
 
-            parametersBySource.put(
-                    sourceName,
-                    source.defaultParameters()
-            );
+            sources.add(source);
         }
 
-        if (parametersBySource.isEmpty()) {
-            throw new IllegalArgumentException(
+        if (sources.isEmpty()) {
+            throw new CommandLineException(
                     "At least one API must be specified"
             );
         }
 
-        List<ApiResult> results =
-                aggregator.collect(parametersBySource);
+        List<ApiResult> results = aggregator.collect(sources);
+
 
         storage.save(results, file, mode.equals("append"));
 
@@ -105,7 +105,7 @@ public class CommandLineApp {
     }
 
     private void read(Map<String, String> options)
-            throws IOException {
+            throws StorageException, CommandLineException {
         String format = requireOption(options, "format");
         String sourceFilter = options.get("source");
 
@@ -137,21 +137,21 @@ public class CommandLineApp {
     }
 
 
-    private DataStorage getStorage(String format) {
+    private DataStorage getStorage(String format) throws CommandLineException {
         return switch (format.toLowerCase()) {
             case "json" -> jsonStorage;
             case "csv" -> csvStorage;
-            default -> throw new IllegalArgumentException(
+            default -> throw new CommandLineException(
                     "Format must be 'json' or 'csv'"
             );
         };
     }
 
-    private Path getFilePath(String format) {
+    private Path getFilePath(String format) throws CommandLineException{
         return switch (format.toLowerCase()) {
             case "json" -> Path.of("data/results.json");
             case "csv" -> Path.of("data/results.csv");
-            default -> throw new IllegalArgumentException(
+            default -> throw new CommandLineException(
                     "Format must be 'json' or 'csv'"
             );
         };
@@ -160,11 +160,11 @@ public class CommandLineApp {
     private String requireOption(
             Map<String, String> options,
             String name
-    ) {
+    ) throws CommandLineException{
         String value = options.get(name);
 
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new CommandLineException(
                     "Missing required option: --" + name
             );
         }
@@ -173,14 +173,14 @@ public class CommandLineApp {
     }
 
 
-    private Map<String, String> parseOptions(String[] args) {
+    private Map<String, String> parseOptions(String[] args) throws CommandLineException{
         Map<String, String> options = new LinkedHashMap<>();
 
         for (int i = 1; i < args.length; i += 2) {
             String argument = args[i];
 
             if (!argument.startsWith("--")) {
-                throw new IllegalArgumentException(
+                throw new CommandLineException(
                         "Expected an option, got: " + argument
                 );
             }
@@ -188,13 +188,13 @@ public class CommandLineApp {
             String name = argument.substring(2);
 
             if (!List.of("apis", "format", "mode", "source").contains(name)) {
-                throw new IllegalArgumentException(
+                throw new CommandLineException(
                         "Unknown option: " + argument
                 );
             }
 
             if (i + 1 >= args.length) {
-                throw new IllegalArgumentException(
+                throw new CommandLineException(
                         "Missing value for " + argument
                 );
             }
@@ -202,7 +202,7 @@ public class CommandLineApp {
             String value = args[i + 1];
 
             if (options.putIfAbsent(name, value) != null) {
-                throw new IllegalArgumentException(
+                throw new CommandLineException(
                         "Duplicate option: " + argument
                 );
             }
