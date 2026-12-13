@@ -1,3 +1,4 @@
+
 package com.trippulse;
 
 import com.trippulse.aggregator.DataAggregator;
@@ -12,9 +13,14 @@ import com.trippulse.storage.JsonDataStorage;
 import com.trippulse.exception.TripPulseException;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Main {
+
     public static void main(String[] args) {
+        ExecutorService executorService = Executors.newFixedThreadPool(3);
+
         try {
             HttpJsonClient httpJsonClient = new HttpJsonClient();
 
@@ -26,7 +32,7 @@ public class Main {
                     )
             );
 
-            DataAggregator aggregator = new DataAggregator();
+            DataAggregator aggregator = new DataAggregator(executorService);
 
             CommandLineApp commandLineApp = new CommandLineApp(
                     aggregator,
@@ -39,6 +45,9 @@ public class Main {
 
         } catch (TripPulseException e) {
             System.err.println("TripPulse error: " + e.getMessage());
+
+        } finally {
+            executorService.shutdown();
         }
     }
 }

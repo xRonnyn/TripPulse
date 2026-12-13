@@ -18,6 +18,7 @@ import com.trippulse.exception.DataSourceException;
 import com.trippulse.exception.StorageException;
 import com.trippulse.exception.UnknownDataSourceException;
 import com.trippulse.exception.CommandLineException;
+import com.trippulse.model.SourceResult;
 
 public class CommandLineApp {
     private final DataAggregator aggregator;
@@ -95,12 +96,33 @@ public class CommandLineApp {
             );
         }
 
-        List<ApiResult> results = aggregator.collect(sources);
+        List<SourceResult> sourceResults = aggregator.collect(sources);
 
+        List<ApiResult> successfulResults = new ArrayList<>();
 
-        storage.save(results, file, mode.equals("append"));
+        for (SourceResult sourceResult : sourceResults) {
+            System.out.println(
+                    sourceResult.getSource() + ": " + sourceResult.getStatus()
+            );
 
-        System.out.println("Collected: " + results.size());
+            if (sourceResult.getResult() != null) {
+                successfulResults.add(sourceResult.getResult());
+            }
+
+            if (sourceResult.getError() != null) {
+                System.out.println("Error: " + sourceResult.getError());
+            }
+        }
+
+        storage.save(
+                successfulResults,
+                file,
+                mode.equals("append")
+        );
+
+        System.out.println("Successful: " + successfulResults.size());
+        System.out.println("Failed: " +
+                (sourceResults.size() - successfulResults.size()));
         System.out.println("Saved to: " + file);
     }
 

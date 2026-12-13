@@ -9,6 +9,7 @@ import com.trippulse.aggregator.DataAggregator;
 import com.trippulse.storage.CsvDataStorage;
 import com.trippulse.storage.JsonDataStorage;
 import com.trippulse.cli.CommandLineApp;
+import java.util.concurrent.ExecutorService;
 import com.trippulse.exception.DuplicateDataSourceException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,8 +54,8 @@ public class AppConfig {
         );
     }
     @Bean
-    public DataAggregator dataAggregator() {
-        return new DataAggregator();
+    public DataAggregator dataAggregator(ExecutorService dataSourceExecutor) {
+        return new DataAggregator(dataSourceExecutor);
     }
 
     @Bean

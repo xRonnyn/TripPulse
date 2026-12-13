@@ -9,6 +9,7 @@ import com.trippulse.model.ApiResult;
 import com.trippulse.registry.DataSourceRegistry;
 import com.trippulse.source.DataSource;
 import com.trippulse.storage.DataStorage;
+import com.trippulse.model.SourceResult;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -41,7 +42,7 @@ public class PollController {
     }
 
     @PostMapping("/poll")
-    public List<ApiResult> poll(@RequestBody PollRequest request)
+    public List<SourceResult> poll(@RequestBody PollRequest request)
             throws DataSourceException, StorageException {
 
         if (request.getSources() == null || request.getSources().isEmpty()) {
@@ -81,19 +82,28 @@ public class PollController {
             sources.add(source);
         }
 
-        List<ApiResult> results = aggregator.collect(sources);
+        List<SourceResult> sourceResults = aggregator.collect(sources);
+
+        List<ApiResult> successfulResults = new ArrayList<>();
+
+        for (SourceResult sourceResult : sourceResults) {
+            if (sourceResult.getResult() != null) {
+                successfulResults.add(sourceResult.getResult());
+            }
+        }
 
         String format = request.getFormat().toLowerCase();
-        DataStorage storage = format.equals("json")
-                ? jsonStorage
-                : csvStorage;
-
+        DataStorage storage = format.equals("json") ? jsonStorage : csvStorage;
         Path file = format.equals("json")
                 ? Path.of("data/results.json")
                 : Path.of("data/results.csv");
 
-        storage.save(results, file, request.getMode().equalsIgnoreCase("append"));
+        storage.save(
+                successfulResults,
+                file,
+                request.getMode().equalsIgnoreCase("append")
+        );
 
-        return results;
+        return sourceResults;
     }
 }
