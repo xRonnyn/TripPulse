@@ -84,6 +84,22 @@ class DataAggregatorTest {
             executor.shutdown();
         }
     }
+    @Test
+    void shouldReturnEmptyListWhenNoSourcesProvided() throws DataSourceException {
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+
+        try {
+            DataAggregator aggregator = new DataAggregator(executor);
+
+            List<SourceResult> results = aggregator.collect(List.of());
+
+            assertNotNull(results);
+            assertTrue(results.isEmpty());
+
+        } finally {
+            executor.shutdown();
+        }
+    }
 
     private static class TestDataSource implements DataSource {
 
