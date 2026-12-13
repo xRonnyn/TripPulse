@@ -46,6 +46,44 @@ class DataAggregatorTest {
             executor.shutdown();
         }
     }
+    @Test
+    void shouldContinueCollectingWhenOneSourceFails() throws DataSourceException {
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+
+        try {
+            DataAggregator aggregator = new DataAggregator(executor);
+
+            DataSource successfulSource = new TestDataSource("Successful");
+            DataSource failingSource = new FailingDataSource("Failing");
+
+            List<SourceResult> results = aggregator.collect(
+                    List.of(successfulSource, failingSource)
+            );
+
+            assertEquals(2, results.size());
+
+            SourceResult successResult = results.stream()
+                    .filter(result -> result.getSource().equals("Successful"))
+                    .findFirst()
+                    .orElseThrow();
+
+            SourceResult errorResult = results.stream()
+                    .filter(result -> result.getSource().equals("Failing"))
+                    .findFirst()
+                    .orElseThrow();
+
+            assertEquals("SUCCESS", successResult.getStatus());
+            assertNotNull(successResult.getResult());
+            assertNull(successResult.getError());
+
+            assertEquals("ERROR", errorResult.getStatus());
+            assertNull(errorResult.getResult());
+            assertEquals("Test API failure", errorResult.getError());
+
+        } finally {
+            executor.shutdown();
+        }
+    }
 
     private static class TestDataSource implements DataSource {
 
@@ -73,6 +111,29 @@ class DataAggregatorTest {
                     Instant.now(),
                     Map.of("test", "data")
             );
+        }
+    }
+    private static class FailingDataSource implements DataSource {
+
+        private final String sourceName;
+
+        FailingDataSource(String sourceName) {
+            this.sourceName = sourceName;
+        }
+
+        @Override
+        public String name() {
+            return sourceName;
+        }
+
+        @Override
+        public Map<String, String> defaultParameters() {
+            return Map.of();
+        }
+
+        @Override
+        public ApiResult fetch(Map<String, String> parameters) throws DataSourceException{
+            throw new DataSourceException("Test API failure");
         }
     }
 }
