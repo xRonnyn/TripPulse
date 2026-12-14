@@ -1,4 +1,3 @@
-
 package com.trippulse.storage;
 
 import com.fasterxml.jackson.core.type.TypeReference;
