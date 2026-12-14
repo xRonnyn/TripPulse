@@ -1,4 +1,3 @@
-
 package com.trippulse.storage;
 
 import com.trippulse.exception.StorageException;
